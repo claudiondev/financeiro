@@ -4,7 +4,7 @@ A mais nova em cima.
 
 | Data | O que mudou | Branch / PR | Situação |
 |---|---|---|---|
-| 25/12/2026 | Contas fixas não são mais geradas para meses futuros nem antes da data de início (#3) | `fix/contas-fixas-mes-futuro` | Commit local, aguardando push |
+| 25/12/2026 | Contas fixas não são mais geradas para meses futuros nem antes da data de início (#3) | `fix/contas-fixas-mes-futuro` | PR aberto, aguardando merge |
 
 ## Verificação
 
