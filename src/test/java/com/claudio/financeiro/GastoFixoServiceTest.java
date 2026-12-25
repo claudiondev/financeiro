@@ -114,6 +114,43 @@ class GastoFixoServiceTest {
         verify(gastoRepository, never()).save(any());
     }
 
+    // Só consultar um mês que ainda não chegou não pode criar cobrança.
+    @Test
+    void naoDeveGerarGastoDeMesFuturo() {
+        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
+        YearMonth mesFuturo = YearMonth.now().plusMonths(1);
+        lenient().when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
+
+        gastoFixoService.garantirGastosDoMesGerados(1L, mesFuturo.getMonthValue(), mesFuturo.getYear());
+
+        verify(gastoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveConsumirParcelasDoFinanciamentoAoConsultarMesesFuturos() {
+        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
+        fixo.setTotalParcelas(3);
+        lenient().when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
+
+        for (int i = 1; i <= 3; i++) {
+            YearMonth mesFuturo = YearMonth.now().plusMonths(i);
+            gastoFixoService.garantirGastosDoMesGerados(1L, mesFuturo.getMonthValue(), mesFuturo.getYear());
+        }
+
+        verify(gastoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveGerarQuandoVencimentoDoMesForAnteriorADataDeInicio() {
+        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
+        fixo.setDataInicio(LocalDate.of(2026, 3, 20));
+        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
+
+        gastoFixoService.garantirGastosDoMesGerados(1L, 3, 2026);
+
+        verify(gastoRepository, never()).save(any());
+    }
+
     @Test
     void naoDeveGerarQuandoTotalParcelasJaFoiAtingido() {
         GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);

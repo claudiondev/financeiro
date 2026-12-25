@@ -1,0 +1,7 @@
+# Decisões
+
+Um arquivo por área, com o que foi decidido e o porquê.
+
+| Área | Arquivo |
+|---|---|
+| Contas fixas e financiamentos | [contas-fixas.md](contas-fixas.md) |

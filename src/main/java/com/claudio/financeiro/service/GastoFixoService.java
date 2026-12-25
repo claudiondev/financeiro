@@ -109,15 +109,20 @@ public class GastoFixoService {
      * Gera, se ainda não existir, o Gasto do mês/ano para cada GastoFixo ativo do usuário.
      * Idempotente — chamar de novo no mesmo mês não duplica nada. Sem rotina agendada: é
      * chamada em toda leitura de gastos de um mês (calcularResumo, filtrarGastos, evolução),
-     * porque o servidor não roda 24/7 hoje.
+     * porque o servidor não roda 24/7 hoje. Meses futuros não geram nada: só consultar um mês
+     * que ainda não chegou criaria cobranças e consumiria parcelas de financiamentos.
      */
     @Transactional
     public void garantirGastosDoMesGerados(Long usuarioId, int mes, int ano) {
         YearMonth referencia = YearMonth.of(ano, mes);
+        if (referencia.isAfter(YearMonth.now())) {
+            return;
+        }
 
         for (GastoFixo fixo : gastoFixoRepository.findByUsuarioIdAndAtivoTrue(usuarioId)) {
-            if (fixo.getDataInicio().isAfter(referencia.atEndOfMonth())) {
-                continue; // ainda não começou a valer nesse mês
+            LocalDate vencimento = diaAjustado(referencia, fixo.getDiaVencimento());
+            if (vencimento.isBefore(fixo.getDataInicio())) {
+                continue; // nesse mês o vencimento cai antes de a conta começar a valer
             }
 
             if (fixo.getTotalParcelas() != null && gastoRepository.countByGastoFixoId(fixo.getId()) >= fixo.getTotalParcelas()) {
@@ -137,7 +142,7 @@ public class GastoFixoService {
             gasto.setUsuario(fixo.getUsuario());
             gasto.setGastoFixo(fixo);
             gasto.setPago(false);
-            gasto.setData(diaAjustado(referencia, fixo.getDiaVencimento()));
+            gasto.setData(vencimento);
 
             // Duas requisições concorrentes (ex.: Resumo e o alerta de contas vencendo,
             // carregados em paralelo) podem passar pelo "já existe?" acima ao mesmo tempo,
