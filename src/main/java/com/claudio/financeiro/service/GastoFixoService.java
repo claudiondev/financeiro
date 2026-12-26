@@ -11,12 +11,10 @@ import com.claudio.financeiro.repository.GastoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -36,6 +34,7 @@ public class GastoFixoService {
     private final GastoFixoRepository gastoFixoRepository;
     private final GastoRepository gastoRepository;
     private final JavaMailSender mailSender;
+    private final GeracaoContasFixasService geracaoContasFixasService;
 
     // Desligado até o .env ter credenciais de e-mail reais (ver application.properties).
     // O aviso dentro do app não depende disso — só o e-mail em si fica pausado.
@@ -43,10 +42,11 @@ public class GastoFixoService {
     private boolean lembretePorEmailHabilitado;
 
     public GastoFixoService(GastoFixoRepository gastoFixoRepository, GastoRepository gastoRepository,
-                            JavaMailSender mailSender) {
+                            JavaMailSender mailSender, GeracaoContasFixasService geracaoContasFixasService) {
         this.gastoFixoRepository = gastoFixoRepository;
         this.gastoRepository = gastoRepository;
         this.mailSender = mailSender;
+        this.geracaoContasFixasService = geracaoContasFixasService;
     }
 
     public GastoFixoDTO criar(CriarGastoFixoRequest request, Usuario usuarioLogado) {
@@ -105,56 +105,8 @@ public class GastoFixoService {
         return pendentes;
     }
 
-    /**
-     * Gera, se ainda não existir, o Gasto do mês/ano para cada GastoFixo ativo do usuário.
-     * Idempotente — chamar de novo no mesmo mês não duplica nada. Sem rotina agendada: é
-     * chamada em toda leitura de gastos de um mês (calcularResumo, filtrarGastos, evolução),
-     * porque o servidor não roda 24/7 hoje. Meses futuros não geram nada: só consultar um mês
-     * que ainda não chegou criaria cobranças e consumiria parcelas de financiamentos.
-     */
-    @Transactional
     public void garantirGastosDoMesGerados(Long usuarioId, int mes, int ano) {
-        YearMonth referencia = YearMonth.of(ano, mes);
-        if (referencia.isAfter(YearMonth.now())) {
-            return;
-        }
-
-        for (GastoFixo fixo : gastoFixoRepository.findByUsuarioIdAndAtivoTrue(usuarioId)) {
-            LocalDate vencimento = diaAjustado(referencia, fixo.getDiaVencimento());
-            if (vencimento.isBefore(fixo.getDataInicio())) {
-                continue; // nesse mês o vencimento cai antes de a conta começar a valer
-            }
-
-            if (fixo.getTotalParcelas() != null && gastoRepository.countByGastoFixoId(fixo.getId()) >= fixo.getTotalParcelas()) {
-                continue; // dívida/financiamento já quitado — não gera mais parcela
-            }
-
-            LocalDate inicioDoMes = referencia.atDay(1);
-            LocalDate fimDoMes = referencia.atEndOfMonth();
-            if (gastoRepository.existsByGastoFixoIdAndDataBetween(fixo.getId(), inicioDoMes, fimDoMes)) {
-                continue; // já gerado
-            }
-
-            Gasto gasto = new Gasto();
-            gasto.setDescricao(fixo.getDescricao());
-            gasto.setValor(fixo.getValor());
-            gasto.setCategoria(fixo.getCategoria());
-            gasto.setUsuario(fixo.getUsuario());
-            gasto.setGastoFixo(fixo);
-            gasto.setPago(false);
-            gasto.setData(vencimento);
-
-            // Duas requisições concorrentes (ex.: Resumo e o alerta de contas vencendo,
-            // carregados em paralelo) podem passar pelo "já existe?" acima ao mesmo tempo,
-            // antes de qualquer uma salvar. A constraint única (gasto_fixo_id, data) do
-            // banco (migração V11) rejeita a segunda gravação — aqui só ignoramos: a outra
-            // requisição já gerou o gasto do mês, não há nada a fazer.
-            try {
-                gastoRepository.save(gasto);
-            } catch (DataIntegrityViolationException e) {
-                log.info("Gasto do mês já gerado por outra requisição concorrente pra gastoFixo id={}", fixo.getId());
-            }
-        }
+        geracaoContasFixasService.garantirGastosDoMesGerados(usuarioId, mes, ano);
     }
 
     // Best-effort: o alerta no app (a lista em si) não pode depender do e-mail funcionar.

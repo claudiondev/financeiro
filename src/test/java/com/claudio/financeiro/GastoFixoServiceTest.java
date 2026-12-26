@@ -44,144 +44,11 @@ class GastoFixoServiceTest {
     @Mock
     private JavaMailSender mailSender;
 
+    @Mock
+    private com.claudio.financeiro.service.GeracaoContasFixasService geracaoContasFixasService;
+
     @InjectMocks
     private GastoFixoService gastoFixoService;
-
-    @Test
-    void deveGerarGastoQuandoAindaNaoExisteNoMes() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        YearMonth mesAtual = YearMonth.now();
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(false);
-        when(gastoRepository.save(any(Gasto.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, mesAtual.getMonthValue(), mesAtual.getYear());
-
-        ArgumentCaptor<Gasto> captor = ArgumentCaptor.forClass(Gasto.class);
-        verify(gastoRepository).save(captor.capture());
-        Gasto salvo = captor.getValue();
-        assertFalse(salvo.isPago());
-        assertEquals(fixo, salvo.getGastoFixo());
-        assertEquals(CategoriaGasto.MORADIA, salvo.getCategoria());
-        assertValorIgual(500.0, salvo.getValor());
-    }
-
-    @Test
-    void naoDeveDuplicarGastoSeJaFoiGeradoNoMes() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        YearMonth mesAtual = YearMonth.now();
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(true);
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, mesAtual.getMonthValue(), mesAtual.getYear());
-
-        verify(gastoRepository, never()).save(any());
-    }
-
-    // Corrida concorrente: duas requisições passam pela checagem "já existe?" antes de
-    // qualquer uma salvar. A constraint única do banco (migração V11) rejeita a segunda
-    // gravação — o método não pode propagar essa exceção, é um resultado esperado.
-    @Test
-    void naoDeveQuebrarQuandoOutraRequisicaoConcorrenteJaGerouOGastoDoMes() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        YearMonth mesAtual = YearMonth.now();
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(false);
-        when(gastoRepository.save(any(Gasto.class)))
-                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_gasto_fixo_data"));
-
-        assertDoesNotThrow(() ->
-                gastoFixoService.garantirGastosDoMesGerados(1L, mesAtual.getMonthValue(), mesAtual.getYear())
-        );
-    }
-
-    @Test
-    void naoDeveGerarQuandoDataInicioForNoFuturo() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        fixo.setDataInicio(LocalDate.now().plusMonths(2));
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, LocalDate.now().getMonthValue(), LocalDate.now().getYear());
-
-        verify(gastoRepository, never()).existsByGastoFixoIdAndDataBetween(any(), any(), any());
-        verify(gastoRepository, never()).save(any());
-    }
-
-    // Só consultar um mês que ainda não chegou não pode criar cobrança.
-    @Test
-    void naoDeveGerarGastoDeMesFuturo() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        YearMonth mesFuturo = YearMonth.now().plusMonths(1);
-        lenient().when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, mesFuturo.getMonthValue(), mesFuturo.getYear());
-
-        verify(gastoRepository, never()).save(any());
-    }
-
-    @Test
-    void naoDeveConsumirParcelasDoFinanciamentoAoConsultarMesesFuturos() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        fixo.setTotalParcelas(3);
-        lenient().when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-
-        for (int i = 1; i <= 3; i++) {
-            YearMonth mesFuturo = YearMonth.now().plusMonths(i);
-            gastoFixoService.garantirGastosDoMesGerados(1L, mesFuturo.getMonthValue(), mesFuturo.getYear());
-        }
-
-        verify(gastoRepository, never()).save(any());
-    }
-
-    @Test
-    void naoDeveGerarQuandoVencimentoDoMesForAnteriorADataDeInicio() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        fixo.setDataInicio(LocalDate.of(2026, 3, 20));
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, 3, 2026);
-
-        verify(gastoRepository, never()).save(any());
-    }
-
-    @Test
-    void naoDeveGerarQuandoTotalParcelasJaFoiAtingido() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        fixo.setTotalParcelas(3);
-        YearMonth mesAtual = YearMonth.now();
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.countByGastoFixoId(10L)).thenReturn(3L);
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, mesAtual.getMonthValue(), mesAtual.getYear());
-
-        verify(gastoRepository, never()).existsByGastoFixoIdAndDataBetween(any(), any(), any());
-        verify(gastoRepository, never()).save(any());
-    }
-
-    @Test
-    void deveContinuarGerandoQuandoAindaNaoAtingiuTotalParcelas() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
-        fixo.setTotalParcelas(48);
-        YearMonth mesAtual = YearMonth.now();
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.countByGastoFixoId(10L)).thenReturn(10L);
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(false);
-        when(gastoRepository.save(any(Gasto.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, mesAtual.getMonthValue(), mesAtual.getYear());
-
-        verify(gastoRepository).save(any(Gasto.class));
-    }
 
     @Test
     void deveExporParcelasPagasEoTotalNoDTO() {
@@ -222,24 +89,6 @@ class GastoFixoServiceTest {
 
         assertEquals(4L, resultado.getParcelasPagas());
         assertNotEquals(resultado.getTotalParcelas().longValue(), resultado.getParcelasPagas());
-    }
-
-    @Test
-    void deveAjustarDiaDeVencimentoQuandoMesForMaisCurto() {
-        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 31);
-        fixo.setDataInicio(LocalDate.of(2025, 1, 1));
-        YearMonth fevereiro2026 = YearMonth.of(2026, 2); // 2026 não é bissexto, fevereiro tem 28 dias
-
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, fevereiro2026.atDay(1), fevereiro2026.atEndOfMonth()))
-                .thenReturn(false);
-        when(gastoRepository.save(any(Gasto.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        gastoFixoService.garantirGastosDoMesGerados(1L, 2, 2026);
-
-        ArgumentCaptor<Gasto> captor = ArgumentCaptor.forClass(Gasto.class);
-        verify(gastoRepository).save(captor.capture());
-        assertEquals(LocalDate.of(2026, 2, 28), captor.getValue().getData());
     }
 
     @Test
@@ -378,9 +227,6 @@ class GastoFixoServiceTest {
         GastoFixo fixo = fixoComId(10L, usuario, 5);
         YearMonth mesAtual = YearMonth.now();
 
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(true);
         when(gastoFixoRepository.findByUsuarioId(1L)).thenReturn(List.of(fixo));
 
         Gasto maisAntigo = new Gasto();
@@ -459,9 +305,6 @@ class GastoFixoServiceTest {
         GastoFixo fixo = fixoComId(10L, usuario, 5);
         YearMonth mesAtual = YearMonth.now();
 
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(true);
         when(gastoFixoRepository.findByUsuarioId(1L)).thenReturn(List.of(fixo));
 
         Gasto gastoDoMes = new Gasto();
@@ -478,9 +321,6 @@ class GastoFixoServiceTest {
         GastoFixo fixo = fixoComId(10L, usuario, 5);
         YearMonth mesAtual = YearMonth.now();
 
-        when(gastoFixoRepository.findByUsuarioIdAndAtivoTrue(1L)).thenReturn(List.of(fixo));
-        when(gastoRepository.existsByGastoFixoIdAndDataBetween(10L, mesAtual.atDay(1), mesAtual.atEndOfMonth()))
-                .thenReturn(true);
         when(gastoFixoRepository.findByUsuarioId(1L)).thenReturn(List.of(fixo));
 
         Gasto gastoDoMes = new Gasto();
