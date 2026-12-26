@@ -4,11 +4,17 @@ A mais nova em cima.
 
 | Data | O que mudou | Branch / PR | Situação |
 |---|---|---|---|
-| 26/12/2026 | Só o mês corrente gera contas fixas; corrige erro 500 em consultas simultâneas | `fix/geracao-mes-corrente` | PR aberto, aguardando merge |
+| 26/12/2026 | Regras de data no fuso do Brasil (#7) e teste que dependia da data (#13) | `fix/fuso-recife` | PR aberto, aguardando merge |
+| 26/12/2026 | Só o mês corrente gera contas fixas; corrige erro 500 em consultas simultâneas | `fix/geracao-mes-corrente` | Em produção |
 | 25/12/2026 | Endpoint de contas atrasadas de meses anteriores (#5, etapa 1); variável `APP_TIMEZONE` | `fix/contas-atrasadas` | Em produção |
 | 25/12/2026 | Contas fixas não são mais geradas para meses futuros nem antes da data de início (#3) | `fix/contas-fixas-mes-futuro` | Em produção |
 
 ## Verificação
+
+**26/12/2026, fuso**
+- Verificado: testes com o relógio em 31/12 às 22h e suíte completa.
+- Não verificado: produção.
+- Publicação: só backend, sem migration.
 
 **26/12/2026, geração do mês corrente**
 - Verificado: testes unitários e de concorrência; 160 consultas simultâneas contra MySQL 8 sem erro (antes: 13 erros em 80).

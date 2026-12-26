@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -23,16 +24,18 @@ public class RelatorioService {
     private final GastoRepository gastoRepository;
     private final SalarioRepository salarioRepository;
     private final GastoFixoService gastoFixoService;
+    private final Clock relogio;
 
     public RelatorioService(GastoRepository gastoRepository, SalarioRepository salarioRepository,
-                            GastoFixoService gastoFixoService) {
+                            GastoFixoService gastoFixoService, Clock relogio) {
         this.gastoRepository = gastoRepository;
         this.salarioRepository = salarioRepository;
         this.gastoFixoService = gastoFixoService;
+        this.relogio = relogio;
     }
 
     public ResumoMensal calcularResumo(Long usuarioId) {
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         int mes = hoje.getMonthValue();
         int ano = hoje.getYear();
         gastoFixoService.garantirGastosDoMesGerados(usuarioId, mes, ano);

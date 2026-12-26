@@ -17,9 +17,8 @@ Não há rotina agendada (o servidor gratuito dorme): as consultas chamam
 - Mês em que o app não foi aberto fica sem lançamento.
 - Financiamento que já começou não cria as parcelas antigas; o contador começa em 0.
 - Lançamento apagado no mês corrente ainda volta.
-- Nas últimas horas do mês, telas que ainda usam o fuso do servidor podem ficar sem a geração.
 
-Meses não abertos e lançamento apagado ficam para a etapa 2; o fuso, para a issue própria.
+Meses não abertos e lançamento apagado ficam para a etapa 2.
 
 ## Contas atrasadas de meses anteriores
 
@@ -27,4 +26,4 @@ Meses não abertos e lançamento apagado ficam para a etapa 2; o fuso, para a is
 - Meses em que o app não foi aberto continuam de fora. Gerá-los exige guardar o que foi apagado
   ou pausado, para não reaparecer como atraso (etapa 2, junto com a issue 6).
 - Pagar uma conta atrasada conta no **mês do vencimento**: o app não guarda a data do pagamento.
-- Fuso configurável por `APP_TIMEZONE` (padrão `America/Recife`), usado só no código novo.
+- Fuso: ver [fuso.md](fuso.md).

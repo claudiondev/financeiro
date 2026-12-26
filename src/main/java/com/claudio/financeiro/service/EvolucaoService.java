@@ -6,6 +6,7 @@ import com.claudio.financeiro.repository.SalarioRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -19,17 +20,19 @@ public class EvolucaoService {
     private final GastoRepository gastoRepository;
     private final SalarioRepository salarioRepository;
     private final GastoFixoService gastoFixoService;
+    private final Clock relogio;
 
     public EvolucaoService(GastoRepository gastoRepository, SalarioRepository salarioRepository,
-                           GastoFixoService gastoFixoService) {
+                           GastoFixoService gastoFixoService, Clock relogio) {
         this.gastoRepository = gastoRepository;
         this.salarioRepository = salarioRepository;
         this.gastoFixoService = gastoFixoService;
+        this.relogio = relogio;
     }
 
     public List<EvolucaoMensalDTO> getEvolucaoMensal(Long usuarioId, int meses) {
         int mesesValidados = Math.max(1, Math.min(meses, 24));
-        YearMonth mesAtual = YearMonth.now();
+        YearMonth mesAtual = YearMonth.now(relogio);
         LocalDate desde = mesAtual.minusMonths(mesesValidados - 1).atDay(1);
 
         for (int i = mesesValidados - 1; i >= 0; i--) {

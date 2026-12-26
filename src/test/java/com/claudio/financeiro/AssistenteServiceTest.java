@@ -35,6 +35,9 @@ class AssistenteServiceTest {
     @Mock
     private GastoRepository gastoRepository;
 
+    @org.mockito.Spy
+    private java.time.Clock relogio = java.time.Clock.systemDefaultZone();
+
     @InjectMocks
     private AssistenteService assistenteService;
 

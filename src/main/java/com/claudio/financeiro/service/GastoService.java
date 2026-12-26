@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -31,11 +32,13 @@ public class GastoService {
     private final GastoRepository gastoRepository;
     private final GastoFixoService gastoFixoService;
     private final OrcamentoService orcamentoService;
+    private final Clock relogio;
 
-    public GastoService(GastoRepository gastoRepository, GastoFixoService gastoFixoService, OrcamentoService orcamentoService) {
+    public GastoService(GastoRepository gastoRepository, GastoFixoService gastoFixoService, OrcamentoService orcamentoService, Clock relogio) {
         this.gastoRepository = gastoRepository;
         this.gastoFixoService = gastoFixoService;
         this.orcamentoService = orcamentoService;
+        this.relogio = relogio;
     }
 
     @Transactional
@@ -67,7 +70,7 @@ public class GastoService {
     }
 
     public List<ParcelamentoDTO> listarParcelamentosEmAberto(Long usuarioId) {
-        LocalDate inicioDoMesAtual = YearMonth.now().atDay(1);
+        LocalDate inicioDoMesAtual = YearMonth.now(relogio).atDay(1);
 
         return gastoRepository.findByUsuarioIdAndGrupoParcelamentoIsNotNull(usuarioId).stream()
                 .collect(Collectors.groupingBy(Gasto::getGrupoParcelamento))
