@@ -2,29 +2,24 @@
 
 ## Quando o lançamento do mês é gerado
 
-O lançamento é criado quando o mês é consultado (não há rotina agendada, porque o servidor
-gratuito dorme). Regras:
+Não há rotina agendada (o servidor gratuito dorme): as consultas chamam
+`GeracaoContasFixasService`. Regras:
 
-- **Mês futuro não gera nada.** Antes, apenas olhar um mês à frente criava cobranças e consumia
-  parcelas de financiamentos.
-- **Vencimento anterior à data de início não gera.** Uma conta que começa no dia 25, com
-  vencimento no dia 10, tem o primeiro lançamento no mês seguinte.
+- **Só o mês corrente gera**, no fuso de `APP_TIMEZONE`. Um mês passado viraria atraso de conta
+  talvez já paga; um futuro consumiria parcelas antes da hora.
+- **Vencimento anterior à data de início não gera.**
+- **Requisições simultâneas:** as contas do usuário são travadas no banco durante a geração.
+  Antes, a segunda tentava gravar o mesmo lançamento e a resposta era erro 500.
 
 ### Consequências aceitas
 
-- Não dá para pagar adiantado: a conta de um mês só aparece quando ele começa.
-- No mês em que a conta não gera, o card em Contas Fixas pode mostrar "Pendente" sem botão de pagar.
+- Não dá para pagar adiantado.
+- Mês em que o app não foi aberto fica sem lançamento.
+- Financiamento que já começou não cria as parcelas antigas; o contador começa em 0.
+- Lançamento apagado no mês corrente ainda volta.
+- Nas últimas horas do mês, telas que ainda usam o fuso do servidor podem ficar sem a geração.
 
-### Alternativas consideradas
-
-- Liberar o mês seguinte: permite adiantar, mas olhar o próximo mês ainda consumiria parcela.
-- Mostrar o futuro como previsão, sem salvar: desejável, fica para a tela do mês.
-- Rotina agendada no dia 1: não é confiável com o servidor dormindo.
-
-### Fora desta mudança
-
-- Lançamentos criados indevidamente antes da correção continuam no banco.
-- O "mês corrente" ainda usa o fuso do servidor; o `Clock` configurado é uma issue própria.
+Meses não abertos e lançamento apagado ficam para a etapa 2; o fuso, para a issue própria.
 
 ## Contas atrasadas de meses anteriores
 

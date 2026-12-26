@@ -34,6 +34,12 @@ class IntegracaoEndpointTest {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private com.claudio.financeiro.repository.GastoFixoRepository gastoFixoRepository;
+
+    @Autowired
+    private com.claudio.financeiro.repository.GastoRepository gastoRepository;
+
     @MockBean
     private JavaMailSender mailSender;
 
@@ -60,11 +66,7 @@ class IntegracaoEndpointTest {
                                 "categoria", "MORADIA", "valor", 900, "descricao", "Aluguel",
                                 "diaVencimento", 1, "dataInicio", mesPassado.atDay(1).toString()))))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/gastos/filtrar")
-                        .header("Authorization", "Bearer " + tokenUsuarioA)
-                        .param("mes", String.valueOf(mesPassado.getMonthValue()))
-                        .param("ano", String.valueOf(mesPassado.getYear())))
-                .andExpect(status().isOk());
+        criarPendenteDoUltimoGastoFixo(mesPassado.atDay(1));
 
         MvcResult resultado = mockMvc.perform(get("/gastos-fixos/atrasadas")
                         .header("Authorization", "Bearer " + tokenUsuarioA))
@@ -80,6 +82,19 @@ class IntegracaoEndpointTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/gastos-fixos/atrasadas").header("Authorization", "Bearer " + tokenUsuarioA))
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private void criarPendenteDoUltimoGastoFixo(java.time.LocalDate vencimento) {
+        var fixo = gastoFixoRepository.findAll(org.springframework.data.domain.Sort.by("id").descending()).get(0);
+        var gasto = new com.claudio.financeiro.model.Gasto();
+        gasto.setDescricao(fixo.getDescricao());
+        gasto.setValor(fixo.getValor());
+        gasto.setCategoria(fixo.getCategoria());
+        gasto.setUsuario(fixo.getUsuario());
+        gasto.setGastoFixo(fixo);
+        gasto.setPago(false);
+        gasto.setData(vencimento);
+        gastoRepository.save(gasto);
     }
 
     @Test
