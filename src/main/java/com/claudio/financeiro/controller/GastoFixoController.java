@@ -1,8 +1,10 @@
 package com.claudio.financeiro.controller;
 
+import com.claudio.financeiro.dto.ContaAtrasadaDTO;
 import com.claudio.financeiro.dto.CriarGastoFixoRequest;
 import com.claudio.financeiro.dto.GastoFixoDTO;
 import com.claudio.financeiro.model.Usuario;
+import com.claudio.financeiro.service.ContasAtrasadasService;
 import com.claudio.financeiro.service.GastoFixoService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -16,8 +18,17 @@ public class GastoFixoController {
 
     private final GastoFixoService gastoFixoService;
 
-    public GastoFixoController(GastoFixoService gastoFixoService) {
+    private final ContasAtrasadasService contasAtrasadasService;
+
+    public GastoFixoController(GastoFixoService gastoFixoService, ContasAtrasadasService contasAtrasadasService) {
         this.gastoFixoService = gastoFixoService;
+        this.contasAtrasadasService = contasAtrasadasService;
+    }
+
+    @GetMapping("/atrasadas")
+    public List<ContaAtrasadaDTO> atrasadas(Authentication authentication) {
+        Usuario usuarioLogado = (Usuario) authentication.getPrincipal();
+        return contasAtrasadasService.listar(usuarioLogado.getId());
     }
 
     @PostMapping
