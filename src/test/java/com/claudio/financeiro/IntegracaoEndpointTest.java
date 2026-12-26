@@ -51,6 +51,38 @@ class IntegracaoEndpointTest {
     }
 
     @Test
+    void deveListarAtrasadasSomenteDoDonoAteSeremPagas() throws Exception {
+        java.time.YearMonth mesPassado = java.time.YearMonth.now().minusMonths(1);
+        mockMvc.perform(post("/gastos-fixos")
+                        .header("Authorization", "Bearer " + tokenUsuarioA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "categoria", "MORADIA", "valor", 900, "descricao", "Aluguel",
+                                "diaVencimento", 1, "dataInicio", mesPassado.atDay(1).toString()))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/gastos/filtrar")
+                        .header("Authorization", "Bearer " + tokenUsuarioA)
+                        .param("mes", String.valueOf(mesPassado.getMonthValue()))
+                        .param("ano", String.valueOf(mesPassado.getYear())))
+                .andExpect(status().isOk());
+
+        MvcResult resultado = mockMvc.perform(get("/gastos-fixos/atrasadas")
+                        .header("Authorization", "Bearer " + tokenUsuarioA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].dataVencimento").value(mesPassado.atDay(1).toString()))
+                .andReturn();
+        mockMvc.perform(get("/gastos-fixos/atrasadas").header("Authorization", "Bearer " + tokenUsuarioB))
+                .andExpect(jsonPath("$.length()").value(0));
+
+        long gastoId = objectMapper.readTree(resultado.getResponse().getContentAsString()).get(0).get("gastoId").asLong();
+        mockMvc.perform(patch("/gastos/" + gastoId + "/pagar").header("Authorization", "Bearer " + tokenUsuarioA))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/gastos-fixos/atrasadas").header("Authorization", "Bearer " + tokenUsuarioA))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void deveRejeitar403SemToken() throws Exception {
         mockMvc.perform(get("/gastos"))
                 .andExpect(status().isForbidden());

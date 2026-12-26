@@ -25,3 +25,11 @@ gratuito dorme). Regras:
 
 - Lançamentos criados indevidamente antes da correção continuam no banco.
 - O "mês corrente" ainda usa o fuso do servidor; o `Clock` configurado é uma issue própria.
+
+## Contas atrasadas de meses anteriores
+
+- Etapa 1: listar o que já foi gerado e não foi pago, sem mudar o banco.
+- Meses em que o app não foi aberto continuam de fora. Gerá-los exige guardar o que foi apagado
+  ou pausado, para não reaparecer como atraso (etapa 2, junto com a issue 6).
+- Pagar uma conta atrasada conta no **mês do vencimento**: o app não guarda a data do pagamento.
+- Fuso configurável por `APP_TIMEZONE` (padrão `America/Recife`), usado só no código novo.
