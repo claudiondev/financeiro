@@ -47,6 +47,9 @@ class GastoFixoServiceTest {
     @Mock
     private com.claudio.financeiro.service.GeracaoContasFixasService geracaoContasFixasService;
 
+    @org.mockito.Spy
+    private java.time.Clock relogio = java.time.Clock.systemDefaultZone();
+
     @InjectMocks
     private GastoFixoService gastoFixoService;
 

@@ -38,6 +38,9 @@ class MetaEconomiaServiceTest {
     @Mock
     private GastoRepository gastoRepository;
 
+    @org.mockito.Spy
+    private java.time.Clock relogio = java.time.Clock.systemDefaultZone();
+
     @InjectMocks
     private MetaEconomiaService metaEconomiaService;
 
@@ -51,7 +54,7 @@ class MetaEconomiaServiceTest {
         });
         when(gastoRepository.somarValorPorMetaEconomia(10L)).thenReturn(BigDecimal.ZERO);
 
-        CriarMetaEconomiaRequest request = new CriarMetaEconomiaRequest("Viagem", BigDecimal.valueOf(5000), LocalDate.of(2026, 12, 1));
+        CriarMetaEconomiaRequest request = new CriarMetaEconomiaRequest("Viagem", BigDecimal.valueOf(5000), LocalDate.now().plusMonths(3));
         MetaEconomiaDTO resultado = metaEconomiaService.criar(request, usuario);
 
         assertEquals("Viagem", resultado.getNome());

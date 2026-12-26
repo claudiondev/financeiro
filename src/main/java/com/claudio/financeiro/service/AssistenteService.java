@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -41,15 +42,17 @@ public class AssistenteService implements GeradorDeInsight {
 
     private final OrcamentoService orcamentoService;
     private final GastoRepository gastoRepository;
+    private final Clock relogio;
 
-    public AssistenteService(OrcamentoService orcamentoService, GastoRepository gastoRepository) {
+    public AssistenteService(OrcamentoService orcamentoService, GastoRepository gastoRepository, Clock relogio) {
         this.orcamentoService = orcamentoService;
         this.gastoRepository = gastoRepository;
+        this.relogio = relogio;
     }
 
     @Override
     public List<InsightDTO> gerarInsights(Long usuarioId) {
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         List<OrcamentoDTO> orcamentosComConsumo =
                 orcamentoService.listarComConsumo(usuarioId, hoje.getMonthValue(), hoje.getYear());
 

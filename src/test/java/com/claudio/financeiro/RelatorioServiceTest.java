@@ -32,6 +32,9 @@ class RelatorioServiceTest {
     @Mock
     private GastoFixoService gastoFixoService;
 
+    @org.mockito.Spy
+    private java.time.Clock relogio = java.time.Clock.systemDefaultZone();
+
     @InjectMocks
     private RelatorioService relatorioService;
 

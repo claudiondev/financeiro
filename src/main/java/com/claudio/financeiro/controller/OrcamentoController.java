@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -16,9 +17,11 @@ import java.util.List;
 public class OrcamentoController {
 
     private final OrcamentoService orcamentoService;
+    private final Clock relogio;
 
-    public OrcamentoController(OrcamentoService orcamentoService) {
+    public OrcamentoController(OrcamentoService orcamentoService, Clock relogio) {
         this.orcamentoService = orcamentoService;
+        this.relogio = relogio;
     }
 
     @PostMapping
@@ -35,8 +38,8 @@ public class OrcamentoController {
     ) {
         Usuario usuarioLogado = (Usuario) authentication.getPrincipal();
         // Sem mes/ano informados, assume o mês corrente — a tela de Metas é sempre sobre "agora"
-        int mesResolvido = mes != null ? mes : LocalDate.now().getMonthValue();
-        int anoResolvido = ano != null ? ano : LocalDate.now().getYear();
+        int mesResolvido = mes != null ? mes : LocalDate.now(relogio).getMonthValue();
+        int anoResolvido = ano != null ? ano : LocalDate.now(relogio).getYear();
         return orcamentoService.listarComConsumo(usuarioLogado.getId(), mesResolvido, anoResolvido);
     }
 

@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,10 +31,12 @@ public class MetaEconomiaService {
 
     private final MetaEconomiaRepository metaEconomiaRepository;
     private final GastoRepository gastoRepository;
+    private final Clock relogio;
 
-    public MetaEconomiaService(MetaEconomiaRepository metaEconomiaRepository, GastoRepository gastoRepository) {
+    public MetaEconomiaService(MetaEconomiaRepository metaEconomiaRepository, GastoRepository gastoRepository, Clock relogio) {
         this.metaEconomiaRepository = metaEconomiaRepository;
         this.gastoRepository = gastoRepository;
+        this.relogio = relogio;
     }
 
     public MetaEconomiaDTO criar(CriarMetaEconomiaRequest request, Usuario usuarioLogado) {
@@ -109,7 +112,7 @@ public class MetaEconomiaService {
         if (acumulado.compareTo(meta.getValorAlvo()) >= 0) {
             return StatusMetaEconomia.CONCLUIDA;
         }
-        if (meta.getPrazo() != null && meta.getPrazo().isBefore(LocalDate.now())) {
+        if (meta.getPrazo() != null && meta.getPrazo().isBefore(LocalDate.now(relogio))) {
             return StatusMetaEconomia.ATRASADA;
         }
         return StatusMetaEconomia.EM_ANDAMENTO;

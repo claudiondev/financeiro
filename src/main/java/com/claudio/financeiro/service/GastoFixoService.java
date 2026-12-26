@@ -17,6 +17,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -40,18 +41,20 @@ public class GastoFixoService {
     // O aviso dentro do app não depende disso — só o e-mail em si fica pausado.
     @Value("${app.email.lembrete-habilitado:false}")
     private boolean lembretePorEmailHabilitado;
+    private final Clock relogio;
 
     public GastoFixoService(GastoFixoRepository gastoFixoRepository, GastoRepository gastoRepository,
-                            JavaMailSender mailSender, GeracaoContasFixasService geracaoContasFixasService) {
+                            JavaMailSender mailSender, GeracaoContasFixasService geracaoContasFixasService, Clock relogio) {
         this.gastoFixoRepository = gastoFixoRepository;
         this.gastoRepository = gastoRepository;
         this.mailSender = mailSender;
         this.geracaoContasFixasService = geracaoContasFixasService;
+        this.relogio = relogio;
     }
 
     public GastoFixoDTO criar(CriarGastoFixoRequest request, Usuario usuarioLogado) {
         GastoFixo fixo = paraEntidade(request, usuarioLogado);
-        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now());
+        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }
 
     public GastoFixoDTO atualizar(Long id, CriarGastoFixoRequest request, Long usuarioId) {
@@ -62,7 +65,7 @@ public class GastoFixoService {
         fixo.setDiaVencimento(request.getDiaVencimento());
         fixo.setDataInicio(request.getDataInicio());
         fixo.setTotalParcelas(request.getTotalParcelas());
-        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now());
+        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }
 
     // Os gastos já gerados a partir desse molde permanecem (histórico não é apagado) —
@@ -77,17 +80,17 @@ public class GastoFixoService {
     public GastoFixoDTO pausar(Long id, Long usuarioId) {
         GastoFixo fixo = buscarComOwnership(id, usuarioId);
         fixo.setAtivo(false);
-        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now());
+        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }
 
     public GastoFixoDTO reativar(Long id, Long usuarioId) {
         GastoFixo fixo = buscarComOwnership(id, usuarioId);
         fixo.setAtivo(true);
-        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now());
+        return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }
 
     public List<GastoFixoDTO> listarComStatus(Long usuarioId) {
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         garantirGastosDoMesGerados(usuarioId, hoje.getMonthValue(), hoje.getYear());
 
         return gastoFixoRepository.findByUsuarioId(usuarioId).stream()
@@ -118,7 +121,7 @@ public class GastoFixoService {
         Gasto gasto = gastoRepository.findById(dto.getGastoDoMesId()).orElse(null);
         if (gasto == null) return;
 
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         if (hoje.equals(gasto.getUltimoLembreteEnviadoEm())) return; // já mandou hoje
 
         try {

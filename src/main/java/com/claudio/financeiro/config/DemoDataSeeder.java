@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -47,11 +48,12 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final GastoFixoRepository gastoFixoRepository;
     private final MetaEconomiaRepository metaEconomiaRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Clock relogio;
 
     public DemoDataSeeder(UsuarioRepository usuarioRepository, GastoRepository gastoRepository,
                           SalarioRepository salarioRepository, OrcamentoRepository orcamentoRepository,
                           GastoFixoRepository gastoFixoRepository, MetaEconomiaRepository metaEconomiaRepository,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder, Clock relogio) {
         this.usuarioRepository = usuarioRepository;
         this.gastoRepository = gastoRepository;
         this.salarioRepository = salarioRepository;
@@ -59,6 +61,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.gastoFixoRepository = gastoFixoRepository;
         this.metaEconomiaRepository = metaEconomiaRepository;
         this.passwordEncoder = passwordEncoder;
+        this.relogio = relogio;
     }
 
     @Override
@@ -75,7 +78,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         demo.setDemo(true);
         demo = usuarioRepository.save(demo);
 
-        YearMonth mesAtual = YearMonth.now();
+        YearMonth mesAtual = YearMonth.now(relogio);
         popularSalarios(demo, mesAtual);
         popularGastosVariados(demo, mesAtual);
         popularParcelamento(demo, mesAtual);
@@ -151,7 +154,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void popularContasFixas(Usuario demo, YearMonth mesAtual) {
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         int diaAluguel = clamp(hoje.getDayOfMonth() - 5);
         int diaInternet = clamp(hoje.getDayOfMonth());
 
