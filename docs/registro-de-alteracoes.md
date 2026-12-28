@@ -4,7 +4,8 @@ A mais nova em cima.
 
 | Data | O que mudou | Branch / PR | Situação |
 |---|---|---|---|
-| 28/12/2026 | Proteções na recuperação de senha (#8); `redefinir-senha` passa a exigir o e-mail | `fix/redefinicao-senha` | PR aberto, aguardando merge |
+| 28/12/2026 | Proteção no login | `fix/protecao-login` | PR aberto, aguardando merge |
+| 28/12/2026 | Proteções na recuperação de senha (#8); `redefinir-senha` passa a exigir o e-mail | `fix/redefinicao-senha` | Em produção |
 | 28/12/2026 | Contas fixas lembram até onde geraram: preenche meses perdidos e não recria apagados (#5, #6); migration V18 | `feat/controle-geracao` | Em produção |
 | 26/12/2026 | Regras de data no fuso do Brasil (#7) e teste que dependia da data (#13) | `fix/fuso-recife` | Em produção |
 | 26/12/2026 | Só o mês corrente gera contas fixas; corrige erro 500 em consultas simultâneas | `fix/geracao-mes-corrente` | Em produção |
@@ -12,6 +13,11 @@ A mais nova em cima.
 | 25/12/2026 | Contas fixas não são mais geradas para meses futuros nem antes da data de início (#3) | `fix/contas-fixas-mes-futuro` | Em produção |
 
 ## Verificação
+
+**28/12/2026, login**
+- Verificado: testes unitários.
+- Não verificado: produção.
+- Publicação: só backend, sem migration.
 
 **28/12/2026, #8**
 - Verificado: testes unitários e de integração.

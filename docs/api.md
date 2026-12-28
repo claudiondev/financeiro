@@ -20,3 +20,7 @@ Para pagar: `PATCH /gastos/{gastoId}/pagar`.
 - `POST /auth/recuperar-senha` `{ email }`: responde sempre 200, com a mesma mensagem.
 - `POST /auth/redefinir-senha` `{ email, codigo, novaSenha }`: 400 se o código não valer para a
   conta; 429 após muitas tentativas.
+
+## `POST /auth/login`
+
+429 após várias senhas erradas seguidas para o mesmo e-mail.

@@ -9,6 +9,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
 
+    private static final String CABECALHO_IP = "CF-Connecting-IP";
+
     private final RateLimiterService rateLimiterService;
 
     public RateLimitInterceptor(RateLimiterService rateLimiterService) {
@@ -21,7 +23,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                              Object handler) throws Exception {
 
         // Combina endpoint + IP para que login e recuperação de senha tenham cotas separadas
-        String ip = request.getRemoteAddr();
+        String ip = ipDoVisitante(request);
         String uri = request.getRequestURI();
         String identificador = uri + ":" + ip;
 
@@ -35,5 +37,12 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         }
 
         return true;
+    }
+
+    // Atrás do Cloudflare o endereço da conexão muda a cada requisição; o do visitante vem no
+    // cabeçalho, que o próprio Cloudflare sobrescreve. Fora dele (local), vale a conexão.
+    private String ipDoVisitante(HttpServletRequest request) {
+        String informado = request.getHeader(CABECALHO_IP);
+        return informado == null || informado.isBlank() ? request.getRemoteAddr() : informado.trim();
     }
 }

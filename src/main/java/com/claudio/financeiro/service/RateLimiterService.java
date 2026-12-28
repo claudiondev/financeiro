@@ -54,6 +54,11 @@ public class RateLimiterService {
         return false;
     }
 
+    /** Zera a contagem, por exemplo depois de um login correto. */
+    public void limpar(String identificador) {
+        tentativas.remove(identificador);
+    }
+
     // Sem isso, chaves inventadas por quem chama acumulariam na memória para sempre
     private void descartarExpirados(long agora) {
         if (tentativas.size() < MAXIMO_DE_CHAVES) {
