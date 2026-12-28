@@ -14,3 +14,9 @@ Lançamentos não pagos com data anterior ao primeiro dia do mês atual (fuso de
 do mais antigo para o mais novo. Resposta: lista de `{ gastoId, gastoFixoId, descricao, categoria,
 valor, dataVencimento }`. `gastoFixoId` é nulo se a conta fixa foi apagada. Não gera lançamentos.
 Para pagar: `PATCH /gastos/{gastoId}/pagar`.
+
+## Recuperação de senha
+
+- `POST /auth/recuperar-senha` `{ email }`: responde sempre 200, com a mesma mensagem.
+- `POST /auth/redefinir-senha` `{ email, codigo, novaSenha }`: 400 se o código não valer para a
+  conta; 429 após muitas tentativas.

@@ -5,6 +5,7 @@ import com.claudio.financeiro.dto.LoginRequest;
 import com.claudio.financeiro.dto.RedefinirSenhaRequest;
 import com.claudio.financeiro.dto.RegistrarRequest;
 import com.claudio.financeiro.service.AuthService;
+import com.claudio.financeiro.service.RecuperacaoSenhaService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,8 +16,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final RecuperacaoSenhaService recuperacaoSenhaService;
+
+    public AuthController(AuthService authService, RecuperacaoSenhaService recuperacaoSenhaService) {
         this.authService = authService;
+        this.recuperacaoSenhaService = recuperacaoSenhaService;
     }
 
     @PostMapping("/registrar")
@@ -39,13 +43,13 @@ public class AuthController {
 
     @PostMapping("/recuperar-senha")
     public ResponseEntity<String> recuperarSenha(@Valid @RequestBody EmailRequest request) {
-        authService.recuperarSenha(request.getEmail());
+        recuperacaoSenhaService.enviarCodigo(request.getEmail());
         return ResponseEntity.ok("Se o e-mail estiver cadastrado, você receberá as instruções em breve.");
     }
 
     @PostMapping("/redefinir-senha")
     public ResponseEntity<String> redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request) {
-        authService.redefinirSenha(request.getCodigo(), request.getNovaSenha());
+        recuperacaoSenhaService.redefinir(request.getEmail(), request.getCodigo(), request.getNovaSenha());
         return ResponseEntity.ok("Senha redefinida com sucesso!");
     }
 }

@@ -22,30 +22,43 @@ public class RateLimiterService {
 
     private static final long JANELA_MS = 15 * 60 * 1000L;
     private static final int LIMITE_MAXIMO = 10;
+    private static final int MAXIMO_DE_CHAVES = 10_000;
 
     private final ConcurrentHashMap<String, List<Long>> tentativas = new ConcurrentHashMap<>();
 
     public boolean excedeuLimite(String identificador) {
+        return excedeuLimite(identificador, LIMITE_MAXIMO);
+    }
+
+    public boolean excedeuLimite(String identificador, int limiteMaximo) {
         long agora = System.currentTimeMillis();
+        descartarExpirados(agora);
 
         // compute() é atômico, evitando race condition entre requisições paralelas
-        tentativas.compute(identificador, (chave, lista) -> {
+        int total = tentativas.compute(identificador, (chave, lista) -> {
             if (lista == null) {
                 lista = new ArrayList<>();
             }
             lista.removeIf(timestamp -> agora - timestamp > JANELA_MS);
             lista.add(agora);
             return lista;
-        });
+        }).size();
 
-        int total = tentativas.get(identificador).size();
-
-        if (total > LIMITE_MAXIMO) {
+        if (total > limiteMaximo) {
+            // Só o que vem antes de "|": o restante é o e-mail da conta, que não vai para o log
             log.warn("Rate limit excedido para '{}': {} tentativas em {} minutos",
-                    identificador, total, JANELA_MS / 60000);
+                    identificador.split("\\|")[0], total, JANELA_MS / 60000);
             return true;
         }
 
         return false;
+    }
+
+    // Sem isso, chaves inventadas por quem chama acumulariam na memória para sempre
+    private void descartarExpirados(long agora) {
+        if (tentativas.size() < MAXIMO_DE_CHAVES) {
+            return;
+        }
+        tentativas.values().removeIf(lista -> agora - lista.get(lista.size() - 1) > JANELA_MS);
     }
 }

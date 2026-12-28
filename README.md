@@ -59,7 +59,7 @@ Construído com Java e Spring Boot, seguindo arquitetura em camadas com DTOs de 
 - `POST /auth/login` → Login e geração de token JWT
 - `POST /auth/demo` → Token da conta demo, sem senha
 - `POST /auth/recuperar-senha` → Envia código de recuperação por e-mail
-- `POST /auth/redefinir-senha` → Troca a senha com o código recebido
+- `POST /auth/redefinir-senha` → Troca a senha com o e-mail e o código recebido
 
 ### 👤 Usuário (`/usuario`)
 - `GET /usuario/me` → Dados do usuário logado (nome, e-mail, se é conta demo)
