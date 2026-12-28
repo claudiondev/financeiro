@@ -59,12 +59,16 @@ public class GastoFixoService {
 
     public GastoFixoDTO atualizar(Long id, CriarGastoFixoRequest request, Long usuarioId) {
         GastoFixo fixo = buscarComOwnership(id, usuarioId);
+        boolean estavaForaDoMes = !geracaoContasFixasService.cobraNoMesAtual(fixo);
         fixo.setCategoria(request.getCategoria());
         fixo.setValor(request.getValor());
         fixo.setDescricao(request.getDescricao());
         fixo.setDiaVencimento(request.getDiaVencimento());
         fixo.setDataInicio(request.getDataInicio());
         fixo.setTotalParcelas(request.getTotalParcelas());
+        if (estavaForaDoMes) {
+            geracaoContasFixasService.reabrirMesAtual(fixo);
+        }
         return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }
 
@@ -85,6 +89,9 @@ public class GastoFixoService {
 
     public GastoFixoDTO reativar(Long id, Long usuarioId) {
         GastoFixo fixo = buscarComOwnership(id, usuarioId);
+        if (!fixo.isAtivo()) {
+            geracaoContasFixasService.pularMesesPausados(fixo);
+        }
         fixo.setAtivo(true);
         return toDTOComStatus(gastoFixoRepository.save(fixo), LocalDate.now(relogio));
     }

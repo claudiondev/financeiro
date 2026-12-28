@@ -95,6 +95,52 @@ class GeracaoContasFixasServiceTest {
         verify(gastoRepository, never()).save(any());
     }
 
+    @Test
+    void devePreencherOsMesesEmQueOAppNaoFoiAberto() {
+        GastoFixo fixo = fixo(5);
+        fixo.setGeradoAte(LocalDate.of(2025, 11, 1));
+
+        servico.garantirGastosDoMesGerados(1L, 2, 2026);
+
+        ArgumentCaptor<Gasto> captor = ArgumentCaptor.forClass(Gasto.class);
+        verify(gastoRepository, times(3)).save(captor.capture());
+        assertEquals(List.of(LocalDate.of(2025, 12, 5), LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 5)),
+                captor.getAllValues().stream().map(Gasto::getData).toList());
+        assertEquals(LocalDate.of(2026, 2, 1), fixo.getGeradoAte());
+    }
+
+    @Test
+    void naoDeveRecriarOQueFoiApagado() {
+        fixo(5).setGeradoAte(LocalDate.of(2026, 2, 1));
+
+        servico.garantirGastosDoMesGerados(1L, 2, 2026);
+
+        verify(gastoRepository, never()).save(any());
+    }
+
+    @Test
+    void devePararNoTotalDeParcelasAoPreencherLacunas() {
+        GastoFixo fixo = fixo(5);
+        fixo.setTotalParcelas(2);
+        fixo.setGeradoAte(LocalDate.of(2025, 11, 1));
+        when(gastoRepository.countByGastoFixoId(10L)).thenReturn(0L, 1L, 2L);
+
+        servico.garantirGastosDoMesGerados(1L, 2, 2026);
+
+        verify(gastoRepository, times(2)).save(any());
+    }
+
+    @Test
+    void naoDeveCobrarOsMesesPausados() {
+        GastoFixo fixo = fixo(5);
+        fixo.setGeradoAte(LocalDate.of(2025, 10, 1));
+
+        servico.pularMesesPausados(fixo);
+        servico.garantirGastosDoMesGerados(1L, 2, 2026);
+
+        assertEquals(LocalDate.of(2026, 2, 5), gastoSalvo().getData());
+    }
+
     private Gasto gastoSalvo() {
         ArgumentCaptor<Gasto> captor = ArgumentCaptor.forClass(Gasto.class);
         verify(gastoRepository).save(captor.capture());
