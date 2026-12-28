@@ -30,6 +30,10 @@ class AuthServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @org.mockito.Spy
+    private com.claudio.financeiro.service.RateLimiterService rateLimiterService =
+            new com.claudio.financeiro.service.RateLimiterService();
+
     @InjectMocks
     private AuthService authService;
 
@@ -93,6 +97,38 @@ class AuthServiceTest {
         );
 
         assertEquals(401, ex.getStatusCode().value());
+    }
+
+    @Test
+    void deveBloquearAContaDepoisDeCincoSenhasErradas() {
+        Usuario usuario = usuario("claudio@teste.com", "hashCorreto");
+        when(usuarioRepository.findByEmail("claudio@teste.com")).thenReturn(Optional.of(usuario));
+        for (int i = 0; i < 5; i++) {
+            assertEquals(401, statusDoLogin("claudio@teste.com", "errada"));
+        }
+
+        assertEquals(429, statusDoLogin("claudio@teste.com", "errada"));
+        verify(passwordEncoder, times(5)).matches("errada", "hashCorreto");
+    }
+
+    @Test
+    void loginCorretoDeveZerarAContagem() {
+        Usuario usuario = usuario("claudio@teste.com", "hashCorreto");
+        when(usuarioRepository.findByEmail("claudio@teste.com")).thenReturn(Optional.of(usuario));
+        when(passwordEncoder.matches("errada", "hashCorreto")).thenReturn(false);
+        when(passwordEncoder.matches("certa", "hashCorreto")).thenReturn(true);
+        for (int i = 0; i < 4; i++) {
+            statusDoLogin("claudio@teste.com", "errada");
+        }
+
+        authService.login("claudio@teste.com", "certa");
+
+        assertEquals(401, statusDoLogin("claudio@teste.com", "errada"));
+    }
+
+    private int statusDoLogin(String email, String senha) {
+        return assertThrows(ResponseStatusException.class, () -> authService.login(email, senha))
+                .getStatusCode().value();
     }
 
     @Test
