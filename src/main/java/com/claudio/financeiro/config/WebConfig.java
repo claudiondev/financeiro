@@ -17,11 +17,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // Só os endpoints alvo de força bruta/flooding precisam de rate limiting.
-        // /auth/registrar já tem proteção via e-mail único (409) e /auth/redefinir-senha
-        // exige um código válido — sem ele, uma tentativa em loop não serve de nada.
+        // Endpoints sem autenticação sujeitos a tentativa e erro ou a excesso de chamadas
         registry.addInterceptor(rateLimitInterceptor)
-                .addPathPatterns("/auth/login", "/auth/recuperar-senha");
+                .addPathPatterns("/auth/login", "/auth/recuperar-senha", "/auth/redefinir-senha");
 
         // /auth/** fica de fora: é onde o próprio /auth/demo vive, e nenhum outro endpoint
         // de auth muda dado do usuário demo (login/registro/recuperação são de outra conta).

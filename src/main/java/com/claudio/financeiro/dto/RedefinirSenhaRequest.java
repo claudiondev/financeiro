@@ -1,5 +1,6 @@
 package com.claudio.financeiro.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
@@ -10,6 +11,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RedefinirSenhaRequest {
+
+    @NotBlank
+    @Email
+    private String email;
 
     @NotBlank
     private String codigo;

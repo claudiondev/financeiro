@@ -152,11 +152,13 @@ class IntegracaoEndpointTest {
                         .content(objectMapper.writeValueAsString(Map.of("email", email))))
                 .andExpect(status().isOk());
 
-        String codigo = usuarioRepository.findByEmail(email).orElseThrow().getCodigoRecuperacao();
+        var enviado = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(mailSender).send(enviado.capture());
+        String codigo = enviado.getValue().getText().replaceAll("(?s).*?(\\d{6}).*", "$1");
 
         mockMvc.perform(post("/auth/redefinir-senha")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("codigo", codigo, "novaSenha", "SenhaNova1"))))
+                        .content(objectMapper.writeValueAsString(Map.of("email", email, "codigo", codigo, "novaSenha", "SenhaNova1"))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/gastos").header("Authorization", "Bearer " + tokenAntigo))
