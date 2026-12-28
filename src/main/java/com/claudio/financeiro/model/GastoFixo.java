@@ -45,6 +45,9 @@ public class GastoFixo {
     // número de parcelas já criadas (ver GastoFixoService.garantirGastosDoMesGerados).
     private Integer totalParcelas;
 
+    // Primeiro dia do último mês já gerado: o que veio antes não é recriado, mesmo se apagado
+    private LocalDate geradoAte;
+
     @ManyToOne
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
@@ -72,6 +75,9 @@ public class GastoFixo {
 
     public Integer getTotalParcelas() { return totalParcelas; }
     public void setTotalParcelas(Integer totalParcelas) { this.totalParcelas = totalParcelas; }
+
+    public LocalDate getGeradoAte() { return geradoAte; }
+    public void setGeradoAte(LocalDate geradoAte) { this.geradoAte = geradoAte; }
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }

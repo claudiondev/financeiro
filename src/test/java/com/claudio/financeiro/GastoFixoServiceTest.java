@@ -185,6 +185,19 @@ class GastoFixoServiceTest {
     }
 
     @Test
+    void deveManterApagadoAoEditarContaQueJaValiaNoMes() {
+        GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
+        when(gastoFixoRepository.findById(10L)).thenReturn(Optional.of(fixo));
+        when(gastoFixoRepository.save(any(GastoFixo.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(geracaoContasFixasService.cobraNoMesAtual(fixo)).thenReturn(true);
+
+        gastoFixoService.atualizar(10L, new CriarGastoFixoRequest(CategoriaGasto.LAZER, BigDecimal.TEN, "X", 5,
+                LocalDate.now().minusMonths(1), null), 1L);
+
+        verify(geracaoContasFixasService, never()).reabrirMesAtual(any());
+    }
+
+    @Test
     void deveReativarGastoFixoPausado() {
         GastoFixo fixo = fixoComId(10L, usuarioComId(1L), 5);
         fixo.setAtivo(false);
@@ -195,6 +208,7 @@ class GastoFixoServiceTest {
         GastoFixoDTO resultado = gastoFixoService.reativar(10L, 1L);
 
         assertTrue(resultado.isAtivo());
+        verify(geracaoContasFixasService).pularMesesPausados(fixo);
     }
 
     @Test

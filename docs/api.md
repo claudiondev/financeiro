@@ -6,7 +6,7 @@ Registro do comportamento de endpoints criados ou alterados.
 
 `GET /gastos/filtrar`, `/gastos/relatorio`, `/gastos/resumo`, `/gastos/evolucao`, `/orcamentos` e
 `/gastos-fixos` criam os lançamentos de contas fixas **somente do mês corrente** (fuso de
-`APP_TIMEZONE`). Para os demais meses, devolvem apenas o que já existe.
+`APP_TIMEZONE`), incluindo os meses que ficaram sem gerar desde a última consulta. Pedir outro mês devolve apenas o que já existe.
 
 ## `GET /gastos-fixos/atrasadas`
 

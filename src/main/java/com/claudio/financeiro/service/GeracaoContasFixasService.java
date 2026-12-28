@@ -12,9 +12,9 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
- * Cria os lançamentos das contas fixas. Sem rotina agendada (o servidor não roda 24/7): as
- * consultas chamam este serviço, que só gera o mês corrente. Gerar um mês passado criaria
- * atraso de conta talvez já paga, e um mês futuro consumiria parcelas antes da hora.
+ * Cria os lançamentos das contas fixas. Sem rotina agendada (o servidor não roda 24/7): a consulta
+ * do mês corrente gera também os meses que ficaram para trás desde a última vez. Cada conta guarda
+ * até que mês já gerou, então o que o usuário apagou não volta.
  */
 @Service
 public class GeracaoContasFixasService {
@@ -39,18 +39,50 @@ public class GeracaoContasFixasService {
         }
 
         // A trava faz requisições simultâneas esperarem: a segunda já enxerga o que a primeira criou
-        gastoFixoRepository.travarAtivosDoUsuario(usuarioId).forEach(fixo -> gerarSeNecessario(fixo, referencia));
+        gastoFixoRepository.travarAtivosDoUsuario(usuarioId).forEach(fixo -> gerarPendentes(fixo, referencia));
     }
 
-    private void gerarSeNecessario(GastoFixo fixo, YearMonth referencia) {
-        LocalDate vencimento = referencia.atDay(Math.min(fixo.getDiaVencimento(), referencia.lengthOfMonth()));
+    /** Falso quando o mês corrente não é cobrado: antes do início ou financiamento já completo. */
+    public boolean cobraNoMesAtual(GastoFixo fixo) {
+        return !vencimento(fixo, YearMonth.now(relogio)).isBefore(fixo.getDataInicio())
+                && !financiamentoCompleto(fixo);
+    }
+
+    /** Faz o mês corrente ser avaliado de novo, depois de uma edição que passou a incluí-lo. */
+    public void reabrirMesAtual(GastoFixo fixo) {
+        fixo.setGeradoAte(YearMonth.now(relogio).minusMonths(1).atDay(1));
+    }
+
+    /** Usado ao reativar: os meses em que a conta esteve pausada não viram atraso. */
+    public void pularMesesPausados(GastoFixo fixo) {
+        LocalDate mesAnterior = YearMonth.now(relogio).minusMonths(1).atDay(1);
+        if (fixo.getGeradoAte() != null && fixo.getGeradoAte().isBefore(mesAnterior)) {
+            fixo.setGeradoAte(mesAnterior);
+        }
+    }
+
+    private void gerarPendentes(GastoFixo fixo, YearMonth atual) {
+        // Conta sem histórico começa no mês corrente: nada retroativo
+        YearMonth mes = fixo.getGeradoAte() == null ? atual : YearMonth.from(fixo.getGeradoAte()).plusMonths(1);
+        for (; !mes.isAfter(atual); mes = mes.plusMonths(1)) {
+            gerarSeNecessario(fixo, mes);
+        }
+        fixo.setGeradoAte(atual.atDay(1));
+    }
+
+    private void gerarSeNecessario(GastoFixo fixo, YearMonth mes) {
+        LocalDate vencimento = vencimento(fixo, mes);
         if (vencimento.isBefore(fixo.getDataInicio()) || financiamentoCompleto(fixo)) {
             return;
         }
-        if (gastoRepository.existsByGastoFixoIdAndDataBetween(fixo.getId(), referencia.atDay(1), referencia.atEndOfMonth())) {
+        if (gastoRepository.existsByGastoFixoIdAndDataBetween(fixo.getId(), mes.atDay(1), mes.atEndOfMonth())) {
             return;
         }
         gastoRepository.save(criarPendente(fixo, vencimento));
+    }
+
+    private LocalDate vencimento(GastoFixo fixo, YearMonth mes) {
+        return mes.atDay(Math.min(fixo.getDiaVencimento(), mes.lengthOfMonth()));
     }
 
     private boolean financiamentoCompleto(GastoFixo fixo) {
